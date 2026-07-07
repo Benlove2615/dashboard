@@ -1,0 +1,1348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Options Dashboard — BL Love & SMSF</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
+<script src="https://fdrsmnwjdnnsulaapkjz.supabase.co/functions/v1/dashboard/axjo_series.js"></script>
+<style>
+:root{
+  --bg:#0d1117; --panel:#161b22; --panel2:#1c2330; --border:#2d3646;
+  --text:#e6edf3; --muted:#8b949e; --green:#3fb950; --red:#f85149;
+  --amber:#d29922; --blue:#58a6ff; --accent:#7ee787;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;padding:20px;max-width:1400px;margin:0 auto}
+h1{font-size:22px;letter-spacing:.5px}
+.sub{color:var(--muted);font-size:12px;margin:4px 0 16px}
+.tabs{display:flex;gap:6px;margin-bottom:18px;flex-wrap:wrap}
+.tab{padding:8px 18px;border-radius:8px;border:1px solid var(--border);background:var(--panel);cursor:pointer;font-size:13px;color:var(--muted)}
+.tab.active{background:var(--panel2);color:var(--text);border-color:var(--blue)}
+.navgroup{position:relative}
+.navmenu{position:absolute;top:calc(100% + 6px);left:0;background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:6px;display:flex;flex-direction:column;gap:4px;z-index:600;min-width:200px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.navmenu.hidden{display:none}
+.navmenu .tab{border:none;text-align:left;white-space:nowrap}
+.filters{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;align-items:center}
+select,input[type=number],input[type=date]{background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:7px 10px;font-size:13px;color-scheme:dark}
+label{font-size:12px;color:var(--muted)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:18px}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:14px}
+.card .k{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px}
+.card .v{font-size:24px;font-weight:600;margin-top:6px}
+.card .s{font-size:11px;color:var(--muted);margin-top:3px}
+.green{color:var(--green)} .red{color:var(--red)} .amber{color:var(--amber)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:900px){.grid2{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:14px}
+.panel h3{font-size:14px;margin-bottom:12px;color:var(--blue)}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{text-align:left;color:var(--muted);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--border);cursor:pointer;white-space:nowrap;user-select:none}
+th:hover{color:var(--text)}
+td{padding:8px 10px;border-bottom:1px solid #21262d;white-space:nowrap}
+tr:hover td{background:#1c2330}
+.pill{padding:2px 9px;border-radius:20px;font-size:11px;font-weight:600}
+.pill.Win{background:rgba(63,185,80,.15);color:var(--green)}
+.pill.Loss{background:rgba(248,81,73,.15);color:var(--red)}
+.pill.Open{background:rgba(210,153,34,.15);color:var(--amber)}
+.pill.Scratch{background:rgba(139,148,158,.15);color:var(--muted)}
+.note{background:rgba(210,153,34,.08);border:1px solid rgba(210,153,34,.35);border-radius:8px;padding:10px 14px;font-size:12.5px;color:var(--amber);margin-bottom:14px}
+.scen-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px}
+.scen-grid .f{display:flex;flex-direction:column;gap:5px}
+.big{font-size:42px;font-weight:700;text-align:center}
+.match-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;text-align:center;margin:14px 0}
+button{background:var(--blue);color:#0d1117;border:none;border-radius:6px;padding:9px 20px;font-weight:600;cursor:pointer;font-size:13px}
+button:hover{opacity:.85}
+.hidden{display:none}
+canvas{max-height:320px}
+.notes-cell{max-width:340px;white-space:normal;color:var(--muted);font-size:11.5px}
+#loginOverlay{position:fixed;inset:0;background:var(--bg);z-index:1000;display:flex;align-items:center;justify-content:center}
+.login-box{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:32px;width:340px}
+.login-box h2{font-size:18px;margin-bottom:4px}
+.login-box .f{display:flex;flex-direction:column;gap:6px;margin-top:14px}
+.login-box input,.login-box select{width:100%}
+input[type=password],input[type=text]{background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-size:13px}
+.login-err{color:var(--red);font-size:12px;margin-top:10px;min-height:16px}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.userchip{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted)}
+.userchip b{color:var(--accent)}
+.linkbtn{background:none;border:1px solid var(--border);color:var(--muted);padding:5px 12px;border-radius:6px;font-size:12px;cursor:pointer}
+.linkbtn:hover{color:var(--text);border-color:var(--blue)}
+.acct-row{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid #21262d;font-size:13px}
+.hero{display:grid;grid-template-columns:1.6fr 1fr 1.4fr;gap:14px;margin-bottom:16px}
+@media(max-width:900px){.hero{grid-template-columns:1fr}}
+.big-card{background:linear-gradient(145deg,#161b22 0%,#1a2230 100%);border:1px solid var(--border);border-radius:14px;padding:20px}
+.big-card .k{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px}
+.huge{font-size:42px;font-weight:700;margin-top:8px;line-height:1.1}
+.big-card .s{font-size:12px;color:var(--muted);margin-top:8px}
+.sigline{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px}
+.dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+.dot.g{background:var(--muted)} .dot.a{background:var(--amber);box-shadow:0 0 8px var(--amber)} .dot.gr{background:var(--green);box-shadow:0 0 8px var(--green)}
+.reco{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.reco-card{background:var(--panel2);border:1px solid var(--border);border-left:4px solid var(--muted);border-radius:12px;padding:16px}
+.reco-card.hot{border-left-color:var(--green);background:linear-gradient(145deg,#16211b,#1a2230)}
+.reco-card .strikes{font-size:22px;font-weight:700;margin:6px 0}
+.reco-card .row{display:flex;justify-content:space-between;font-size:12.5px;padding:3px 0;color:var(--muted)}
+.reco-card .row b{color:var(--text)}
+.reco-badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700}
+.reco-badge.live{background:rgba(63,185,80,.18);color:var(--green)}
+.reco-badge.wait{background:rgba(139,148,158,.15);color:var(--muted)}
+summary{cursor:pointer;color:var(--blue);font-size:14px;font-weight:600}
+#chatBtn{position:fixed;right:22px;bottom:22px;width:54px;height:54px;border-radius:50%;background:var(--blue);color:#0d1117;font-size:24px;border:none;cursor:pointer;z-index:900;box-shadow:0 4px 18px rgba(0,0,0,.5)}
+#chatPanel{position:fixed;right:22px;bottom:88px;width:370px;max-width:92vw;height:480px;background:var(--panel);border:1px solid var(--border);border-radius:14px;display:flex;flex-direction:column;z-index:900;box-shadow:0 8px 30px rgba(0,0,0,.6)}
+#chatPanel.hidden{display:none}
+#chatPanel h4{padding:12px 16px;border-bottom:1px solid var(--border);font-size:13px;color:var(--blue);display:flex;justify-content:space-between;align-items:center}
+#chatClose{background:none;border:none;color:var(--muted);font-size:18px;cursor:pointer;padding:0 4px;line-height:1}
+#chatClose:hover{color:var(--text)}
+.chat-msgs{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+.msg{padding:9px 12px;border-radius:10px;max-width:88%;font-size:13px;line-height:1.5;white-space:pre-line}
+.msg.user{align-self:flex-end;background:var(--blue);color:#0d1117}
+.msg.bot{align-self:flex-start;background:var(--panel2)}
+.chat-in{display:flex;gap:8px;padding:10px;border-top:1px solid var(--border)}
+.chat-in input{flex:1}
+/* ============ PHONE-FRIENDLY (Samsung / iPhone) ============ */
+@media(max-width:640px){
+  body{padding:10px}
+  h1{font-size:16px}
+  .topbar{gap:6px}
+  .huge{font-size:30px}
+  .big{font-size:30px}
+  .hero{grid-template-columns:1fr !important;gap:10px}
+  .big-card{padding:14px}
+  .panel{padding:12px;overflow-x:auto}   /* wide tables scroll sideways */
+  .grid2{grid-template-columns:1fr}
+  .cards{grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+  .card .v{font-size:19px}
+  .tab{padding:9px 12px;font-size:12px}
+  .navmenu{min-width:170px}
+  /* 16px font stops iPhone auto-zoom when tapping inputs */
+  select,input[type=number],input[type=date],input[type=password],input[type=text]{font-size:16px;padding:10px}
+  button{padding:12px 16px}
+  .linkbtn{padding:7px 10px}
+  table{font-size:11.5px}
+  td,th{padding:6px 7px}
+  .notes-cell{max-width:180px}
+  .scen-grid{grid-template-columns:1fr 1fr;gap:8px}
+  .reco{grid-template-columns:1fr}
+  .match-summary{grid-template-columns:1fr 1fr}
+  #chatBtn{right:12px;bottom:14px;width:50px;height:50px}
+  #chatPanel{width:calc(100vw - 24px);right:12px;bottom:74px;height:70vh}
+  .login-box{width:92vw;padding:22px}
+  canvas{max-height:240px}
+}
+</style>
+</head>
+<body>
+<!-- ============ LOGIN ============ -->
+<div id="loginOverlay">
+  <div class="login-box">
+    <h2>OPTIONS DASHBOARD</h2>
+    <div class="sub">Sign in to see your accounts</div>
+    <div class="f"><label>Name</label>
+      <select id="loginName">
+        <option value="ben">Ben Love</option>
+        <option value="cody">Cody Love</option>
+        <option value="sam">Sam Rolfe</option>
+        <option value="findlay">Findlay Doyle</option>
+      </select>
+    </div>
+    <div class="f"><label>Password</label><input type="password" id="loginPw" placeholder="default: trade123"></div>
+    <div class="login-err" id="loginErr"></div>
+    <button style="width:100%;margin-top:6px" onclick="doLogin()">Sign in</button>
+    <div class="sub" style="margin-top:12px">First time? Password is <b>trade123</b> — change it after signing in (Profile).</div>
+  </div>
+</div>
+
+<div class="topbar">
+  <h1>OPTIONS PORTFOLIO DASHBOARD <span style="color:var(--muted);font-weight:400;font-size:14px">XJO credit spreads</span></h1>
+  <div class="userchip" id="userchip"></div>
+</div>
+<div class="sub" id="genstamp"></div>
+<div class="sub" id="liveBadge" style="font-size:13px"></div>
+
+<!-- ============ PROFILE PANEL ============ -->
+<div class="panel hidden" id="profilePanel">
+  <h3>Profile — <span id="profName"></span></h3>
+  <div class="grid2">
+    <div>
+      <div class="sub" style="margin-bottom:8px"><b>My trading accounts</b> — trades in the tracker whose Account matches one of these show up for you. Add your SMSF, family trust or personal account names here (they must match the account/tab name used in the tracker).</div>
+      <div id="acctList"></div>
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <input type="text" id="newAcct" placeholder="e.g. Rolfe SMSF" style="flex:1">
+        <button onclick="addAccount()">Add account</button>
+      </div>
+    </div>
+    <div>
+      <div class="sub" style="margin-bottom:8px"><b>Change password</b> (saved on this computer/browser)</div>
+      <div style="display:flex;flex-direction:column;gap:8px;max-width:260px">
+        <input type="password" id="pwNew" placeholder="New password">
+        <input type="password" id="pwNew2" placeholder="Repeat new password">
+        <button onclick="changePw()">Change password</button>
+        <div class="login-err" id="pwMsg"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ LIVE MARKET STRIP (TradingView free feed — AU200 CFD tracks SPI futures) ============ -->
+<div class="panel" style="padding:8px 10px">
+  <div class="tradingview-widget-container">
+    <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-ticker-tape.js" async>
+    {
+      "symbols": [
+        {"proName": "OANDA:AU200AUD", "title": "ASX 200 Futures (CFD)"},
+        {"proName": "ASX:XJO", "title": "ASX 200 Index (XJO)"},
+        {"proName": "OANDA:SPX500USD", "title": "S&P 500 (CFD)"},
+        {"proName": "FX_IDC:AUDUSD", "title": "AUD/USD"}
+      ],
+      "showSymbolLogo": false,
+      "colorTheme": "dark",
+      "isTransparent": true,
+      "displayMode": "adaptive",
+      "locale": "en"
+    }
+    </script>
+  </div>
+</div>
+<div class="grid2" style="margin-bottom:14px">
+  <div class="panel" style="margin-bottom:0;padding:8px">
+    <div class="tradingview-widget-container">
+      <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-mini-symbol-overview.js" async>
+      {
+        "symbol": "OANDA:AU200AUD",
+        "width": "100%",
+        "height": 200,
+        "locale": "en",
+        "dateRange": "1D",
+        "colorTheme": "dark",
+        "isTransparent": true,
+        "autosize": false
+      }
+      </script>
+    </div>
+  </div>
+  <div class="panel" style="margin-bottom:0;padding:8px">
+    <div class="tradingview-widget-container">
+      <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-single-quote.js" async>
+      {
+        "symbol": "OANDA:AU200AUD",
+        "width": "100%",
+        "colorTheme": "dark",
+        "isTransparent": true,
+        "locale": "en"
+      }
+      </script>
+    </div>
+    <div class="sub" style="margin:8px 4px 0">Live feed via TradingView (OANDA AU200 CFD — mirrors SPI 200 futures pricing). Updates whenever the market is open, including the overnight session. Needs an internet connection; your trade data below still works offline.</div>
+  </div>
+</div>
+
+<div class="note" id="datanote"></div>
+
+<div class="filters">
+  <label>Account</label>
+  <select id="fAcct"><option value="">All</option><option>BL Love</option><option>SMSF</option></select>
+  <label>Strategy</label>
+  <select id="fStrat"><option value="">All</option><option>Bull Put Spread</option><option>Bear Call Spread</option></select>
+</div>
+
+<div class="tabs" id="mainNav">
+  <div class="tab navtab active" data-t="overview">Overview</div>
+  <div class="navgroup">
+    <div class="tab navparent">Trades ▾</div>
+    <div class="navmenu hidden">
+      <div class="tab navtab" data-t="trades">All Trades</div>
+      <div class="tab navtab" data-t="risk">Open Risk &amp; Live Positions</div>
+    </div>
+  </div>
+  <div class="navgroup">
+    <div class="tab navparent">Analysis ▾</div>
+    <div class="navmenu hidden">
+      <div class="tab navtab" data-t="scenario">Scenario Matcher &amp; Charts</div>
+      <div class="tab navtab" data-t="backtest">Backtest</div>
+    </div>
+  </div>
+  <div class="navgroup">
+    <div class="tab navparent">Tools ▾</div>
+    <div class="navmenu hidden">
+      <div class="tab navtab" data-t="pricer">Spread Pricer</div>
+      <div class="tab navtab" data-t="contracts">Contract Calculator</div>
+      <div class="tab navtab" data-t="projection">Projection Calculator</div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ OVERVIEW ============ -->
+<div id="t-overview">
+  <div class="hero" style="grid-template-columns:1.3fr 1.3fr 0.9fr 1.5fr">
+    <div class="big-card" style="border-color:var(--blue)"><div class="k">⬤ ASX 200 — LIVE</div><div class="huge" id="liveHuge" style="color:var(--accent)">—</div><div class="s" id="liveSub">connecting to Yahoo Finance…</div></div>
+    <div class="big-card"><div class="k">Total P/L — net, all time</div><div class="huge" id="heroPL">—</div><div class="s" id="heroPLsub"></div></div>
+    <div class="big-card"><div class="k">Win rate</div><div style="height:110px;margin-top:8px"><canvas id="chDonut"></canvas></div><div class="s" id="heroWR" style="text-align:center"></div></div>
+    <div class="big-card"><div class="k">Should I trade today?</div><div id="heroSignals"></div></div>
+  </div>
+  <div class="panel">
+    <h3>Recommended trades — your rules applied to today's market</h3>
+    <div class="reco" id="recoCards"></div>
+    <div class="sub" id="recoNote" style="margin-top:10px"></div>
+  </div>
+  <div class="grid2">
+    <div class="panel"><h3>Equity Curve (cumulative net P/L)</h3><canvas id="chEquity"></canvas></div>
+    <div class="panel"><h3>P/L by Trade</h3><canvas id="chPL"></canvas></div>
+  </div>
+  <div class="panel">
+    <h3>Live chart — AUS200 (same instrument CMC tracks) with RSI &amp; Slow Stoch</h3>
+    <div class="tradingview-widget-container" style="height:560px">
+      <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js" async>
+      {
+        "symbol": "OANDA:AU200AUD",
+        "interval": "240",
+        "timezone": "Australia/Sydney",
+        "theme": "dark",
+        "style": "1",
+        "locale": "en",
+        "backgroundColor": "rgba(13, 17, 23, 1)",
+        "hide_top_toolbar": false,
+        "studies": ["STD;RSI", "STD;Stochastic"],
+        "autosize": true,
+        "allow_symbol_change": false
+      }
+      </script>
+    </div>
+    <div class="sub" style="margin-top:8px">Live 24/5 — this is the CFD price CMC quotes, so RSI &amp; Slow Stoch here should match your CMC screen. Switch 4h/D/W with the toolbar. Note: the computed signal cards above use official XJO exchange data, so 4-hourly readings can differ slightly from the CFD's overnight candles.</div>
+  </div>
+  <details class="panel"><summary>More stats — full KPIs &amp; winners vs losers</summary>
+    <div class="cards" id="kpis" style="margin-top:14px"></div>
+    <h3>What Makes a Winner</h3>
+    <table id="wvl"></table>
+    <div class="sub" style="margin-top:10px">Averages across closed trades in the current filter.</div>
+  </details>
+  <details class="panel"><summary>Winning trades list</summary>
+    <div style="margin-top:14px"><table id="winTable"></table></div>
+  </details>
+</div>
+
+<!-- ============ SCENARIO MATCHER ============ -->
+<div id="t-scenario" class="hidden">
+  <div class="panel">
+    <h3>Scenario Matcher — "I'm seeing these readings now. How did the same setup go historically?"</h3>
+    <div class="sub" style="margin-bottom:14px">Enter what you're seeing. Leave anything blank to ignore it. A past trade matches if every filled criterion is within tolerance.</div>
+    <div class="scen-grid">
+      <div class="f"><label>Strategy</label><select id="sStrat"><option value="">Any</option><option>Bull Put Spread</option><option>Bear Call Spread</option></select></div>
+      <div class="f"><label>RSI 4h (± <span id="tolR4v">10</span>)</label><input type="number" id="sRsi4" placeholder="e.g. 28"></div>
+      <div class="f"><label>RSI Daily (± <span id="tolRDv">10</span>)</label><input type="number" id="sRsiD" placeholder="e.g. 35"></div>
+      <div class="f"><label>SS Weekly (± <span id="tolSSv">15</span>)</label><input type="number" id="sSsWk" placeholder="e.g. 20"></div>
+      <div class="f"><label>Cushion pts (± <span id="tolCUv">75</span>)</label><input type="number" id="sCush" placeholder="e.g. 300"></div>
+      <div class="f"><label>Net credit pts (± 0.15)</label><input type="number" step="0.01" id="sCred" placeholder="e.g. 0.40"></div>
+      <div class="f"><label>Tolerance</label><select id="sTol"><option value="1">Normal</option><option value="0.5">Tight (½)</option><option value="2">Loose (2×)</option></select></div>
+    </div>
+    <button onclick="runScenario()">Find matching trades</button>
+    <div id="scenOut" style="margin-top:18px"></div>
+  </div>
+
+  <div class="panel">
+    <h3>Trade Charts — what the market looked like at entry</h3>
+    <div class="sub" style="margin-bottom:12px">XJO candles with RSI(14) and Slow Stochastic(14,3,3). Entry marked ▲, exit ▼, short strike and long strike drawn as lines. Trades need an Entry Date in the tracker to appear here. 4-hourly history only reaches back ~2 years.</div>
+    <div class="filters">
+      <label>Trade</label><select id="chTrade"></select>
+      <label>Candles</label>
+      <div class="tabs" style="margin:0">
+        <div class="tab tfbtn active" data-tf="4h">4-hourly</div>
+        <div class="tab tfbtn" data-tf="D">Daily</div>
+        <div class="tab tfbtn" data-tf="W">Weekly</div>
+      </div>
+    </div>
+    <div id="chartMsg" class="note" style="display:none"></div>
+    <div id="lwPrice" style="height:300px"></div>
+    <div id="lwRsi" style="height:110px"></div>
+    <div class="sub" style="margin:0 0 4px">RSI(14) — bands at 30/70</div>
+    <div id="lwSs" style="height:110px"></div>
+    <div class="sub" style="margin:0">Slow Stoch %K (blue) / %D (orange) — bands at 20/80</div>
+  </div>
+</div>
+
+<!-- ============ ALL TRADES ============ -->
+<div id="t-trades" class="hidden">
+  <div class="panel"><h3>All Trades (click headers to sort)</h3><table id="allTable"></table></div>
+</div>
+
+<!-- ============ OPEN RISK ============ -->
+<div id="t-risk" class="hidden">
+  <div class="panel">
+    <h3 id="stmtH">Live Positions — from last night's broker statement</h3>
+    <div class="cards" id="stmtKpis"></div>
+    <table id="stmtTable"></table>
+    <div class="sub" id="stmtNote" style="margin-top:10px"></div>
+  </div>
+  <div class="cards" id="riskKpis"></div>
+  <div class="panel"><h3>Open Positions (tracker)</h3><table id="openTable"></table></div>
+</div>
+
+<!-- ============ BACKTEST ============ -->
+<div id="t-backtest" class="hidden">
+  <div class="panel">
+    <h3>Backtest — your entry rules on 10 years of XJO</h3>
+    <div class="sub" style="margin-bottom:12px">
+      Entry rules: <b>Puts</b> — RSI dips below 25, enter on the first green candle after it comes back out. <b>Calls</b> — RSI goes above 70, enter on the first red candle after it comes back down.
+      Each signal sells a spread at every strike distance from 600 below to 600 above the market, held ~90 days (63 trading days, like your quarterly expiries).
+      <b>Win</b> = index finished on the safe side of the short strike at expiry. <b>Never touched</b> = strike never breached at any point during the trade.
+      Daily &amp; weekly use 10 years of data; 4-hourly data only exists back ~2 years.
+    </div>
+    <div class="cards" id="btState"></div>
+    <div class="filters">
+      <label>Candles</label>
+      <div class="tabs" style="margin:0">
+        <div class="tab btbtn active" data-btf="4h">4-hourly</div>
+        <div class="tab btbtn" data-btf="D">Daily</div>
+        <div class="tab btbtn" data-btf="W">Weekly</div>
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="panel"><h3 id="btPutH">Puts — win % by strike distance below market</h3><table id="btPutT"></table></div>
+      <div class="panel"><h3 id="btCallH">Calls — win % by strike distance above market</h3><table id="btCallT"></table></div>
+    </div>
+    <div class="panel"><h3>Win % vs strike distance — signal entries vs any-day baseline</h3><canvas id="chBt"></canvas></div>
+    <div class="sub" id="btRecent"></div>
+  </div>
+</div>
+
+<!-- ============ SPREAD PRICER ============ -->
+<div id="t-pricer" class="hidden">
+  <div class="panel">
+    <h3>Spread Pricer — predicted price for any XJO spread</h3>
+    <div class="sub" style="margin-bottom:12px">Black-Scholes (European index options, like Volatility uses). Prices are in your decimal convention (0.71 = 71 index points, $10/pt/contract). Predicted only — check against your Volatility quote and adjust the IV until they match; the IV that matches is the market's implied vol.</div>
+    <div class="scen-grid">
+      <div class="f"><label>Side</label><select id="prSide"><option value="put">Bull Put Spread</option><option value="call">Bear Call Spread</option></select></div>
+      <div class="f"><label>Index level — current ASX 200 (see live ticker above)</label><input type="number" id="prSpot" step="1"></div>
+      <div class="f"><label>Short strike</label><select id="prShort"></select></div>
+      <div class="f"><label>Long strike</label><select id="prLong"></select></div>
+      <div class="f"><label>Expiry date</label><input type="date" id="prExp"></div>
+      <div class="f"><label>Pricing model</label><select id="prModel"><option value="skew">Market skew (calibrated to Volatility)</option><option value="flat">Flat IV (manual)</option></select></div>
+      <div class="f"><label>Volatility % — only used in Flat IV mode</label><input type="number" id="prIV" step="0.5"></div>
+      <div class="f"><label>Contracts</label><input type="number" id="prCtr" value="15" step="1"></div>
+    </div>
+    <details style="margin-bottom:12px"><summary class="sub" style="cursor:pointer">Advanced: interest rate &amp; dividend yield (defaults are fine)</summary>
+      <div class="scen-grid" style="margin-top:10px">
+        <div class="f"><label>Interest rate % (RBA cash rate)</label><input type="number" id="prR" value="4" step="0.25"></div>
+        <div class="f"><label>ASX 200 dividend yield %</label><input type="number" id="prQ" value="4" step="0.25"></div>
+      </div>
+    </details>
+    <div class="cards" id="prOut"></div>
+    <div class="sub" id="prNote"></div>
+    <div class="panel" style="margin-top:14px"><h3>Predicted spread price over the life of the trade (if index stays here)</h3><canvas id="chDecay"></canvas></div>
+  </div>
+</div>
+
+<!-- ============ CONTRACT CALCULATOR ============ -->
+<div id="t-contracts" class="hidden">
+  <div class="panel">
+    <h3>Contract Calculator — how many contracts fit your account?</h3>
+    <div class="sub" style="margin-bottom:14px">Same formulas as CONTRACT CALCULATOR.xlsx: margin = (spread − premium) × contracts × $10 · fees = $220 commission + $90 per 100 contracts registration.</div>
+    <div class="scen-grid">
+      <div class="f"><label>Account capital $</label><input type="number" id="cCap" value="19000"></div>
+      <div class="f"><label>Spread width (pts)</label><input type="number" id="cSpread" value="100"></div>
+      <div class="f"><label>Premium (cents/pts)</label><input type="number" id="cPrem" value="22" step="0.5"></div>
+    </div>
+    <div class="cards" id="cKpis"></div>
+    <div class="panel" style="margin-bottom:0"><h3>Contract Sweep</h3><table id="cTable"></table></div>
+  </div>
+</div>
+
+<!-- ============ PROJECTION CALCULATOR ============ -->
+<div id="t-projection" class="hidden">
+  <div class="panel">
+    <h3>Projection Calculator — compound growth, quarterly compounding</h3>
+    <div class="sub" style="margin-bottom:14px">Same model as PROJECTION CALCULATOR.xlsx: value = capital × (1+rate/4)^(4×years) + contribution × ((1+rate/4)^(4×years) − 1) ÷ (rate/4). Contributions are per quarter. (Note: three cells in the original spreadsheet had formula typos — years 16 @20%, 11 @25%, 10 @40% with contributions. This uses the corrected formula throughout.)</div>
+    <div class="scen-grid">
+      <div class="f"><label>Starting capital $</label><input type="number" id="pCap" value="17000"></div>
+      <div class="f"><label>Contribution $/quarter</label><input type="number" id="pContrib" value="3000" step="500"></div>
+      <div class="f"><label>Years</label><input type="number" id="pYears" value="20" min="1" max="40"></div>
+    </div>
+    <div class="panel"><h3>Growth Curves by Annual Rate</h3><canvas id="chProj"></canvas></div>
+    <div class="panel" style="margin-bottom:0"><h3>Projection Table</h3><div style="overflow-x:auto"><table id="pTable"></table></div></div>
+  </div>
+</div>
+
+<button id="chatBtn" onclick="toggleChat()" title="Ask a question">?</button>
+<div id="chatPanel" class="hidden">
+  <h4><span>Ask the dashboard — stats, positions, prices, signals</span><button id="chatClose" onclick="toggleChat()" title="Close">✕</button></h4>
+  <div class="chat-msgs" id="chatMsgs"></div>
+  <div class="chat-in"><input type="text" id="chatIn" placeholder='Try "win rate", "open positions", "price 8400/8300"'><button onclick="chatSend()">Ask</button></div>
+</div>
+
+<script>
+// ==================== DATA (generated from Options_Tracker_v2.xlsx) ====================
+const TRADES = [{"id": "BL-001", "acct": "BL Love", "status": "Closed", "strategy": "Bull Put Spread", "entry": "2024-06-27", "expiry": "2024-09-19", "pc": "Put", "contracts": 15, "short": 7375, "long": 7275, "width": 100, "credit": 0.16999999999999993, "index": null, "cushion": null, "rsi4": null, "rsid": null, "sswk": null, "maxProfit": 2549.999999999999, "maxRisk": 12450.000000000002, "rr": 0.20481927710843364, "exit": null, "closeDebit": 0, "brokerage": 0, "pl": 2549.999999999999, "ror": 0.20481927710843364, "days": null, "result": "Win", "notes": "Expired worthless. Oversold entry, daily/weekly SS+RSI low. Textbook trade."}, {"id": "BL-002", "acct": "BL Love", "status": "Closed", "strategy": "Bull Put Spread", "entry": "2024-07-19", "expiry": "2024-09-19", "pc": "Put", "contracts": 15, "short": 7425, "long": 7325, "width": 100, "credit": 0.08000000000000002, "index": null, "cushion": null, "rsi4": null, "rsid": null, "sswk": null, "maxProfit": 1200.0000000000002, "maxRisk": 13799.999999999998, "rr": 0.08695652173913046, "exit": null, "closeDebit": 0, "brokerage": 0, "pl": 1200.0000000000002, "ror": 0.08695652173913046, "days": null, "result": "Win", "notes": "Expired worthless."}, {"id": "BL-003", "acct": "BL Love", "status": "Closed", "strategy": "Bull Put Spread", "entry": null, "expiry": null, "pc": "Put", "contracts": 20, "short": 8250, "long": 8150, "width": 100, "credit": 0.5599999999999996, "index": null, "cushion": null, "rsi4": null, "rsid": null, "sswk": null, "maxProfit": 11199.999999999993, "maxRisk": 8800.000000000007, "rr": 1.272727272727271, "exit": null, "closeDebit": 0.37, "brokerage": 0, "pl": 3799.9999999999923, "ror": 0.4318181818181806, "days": null, "result": "Win", "notes": "Closed for partial credit. Near-the-money (8250) = fat premium but high risk."}, {"id": "BL-004", "acct": "BL Love", "status": "Closed", "strategy": "Bull Put Spread", "entry": null, "expiry": null, "pc": "Put", "contracts": 54, "short": 8000, "long": 7900, "width": 100, "credit": 0.10000000000000003, "index": null, "cushion": null, "rsi4": null, "rsid": null, "sswk": null, "maxProfit": 5400.000000000002, "maxRisk": 48599.99999999999, "rr": 0.11111111111111116, "exit": null, "closeDebit": 0.62, "brokerage": 0, "pl": -28080.000000000004, "ror": -0.577777777777778, "days": null, "result": "Loss", "notes": "THE BIG LOSS. 54 contracts = ~$48k max risk on one expiry. Collected 10pts to risk 90. Index fell through 8000, closed at a 0.62 debit. One trade wiped ~5.5 winners."}, {"id": "BL-005", "acct": "BL Love", "status": "Closed", "strategy": "Bear Call Spread", "entry": null, "expiry": null, "pc": "Call", "contracts": 50, "short": 8550, "long": 8650, "width": 100, "credit": 0.14, "index": null, "cushion": null, "rsi4": null, "rsid": null, "sswk": null, "maxProfit": 7000.000000000001, "maxRisk": 43000.0, "rr": 0.16279069767441862, "exit": null, "closeDebit": 0, "brokerage": 0, "pl": 7000.000000000001, "ror": 0.16279069767441862, "days": null, "result": "Win", "notes": "Call side worked in a flat/topping market. Expired worthless."}, {"id": "SM-001", "acct": "SMSF", "status": "Closed", "strategy": "Bull Put Spread", "entry": "2024-12-12", "expiry": "2025-03-20", "pc": "Put", "contracts": 52, "short": 8400, "long": 8300, "width": 100, "credit": 0.43000000000000016, "index": null, "cushion": null, "rsi4": null, "rsid": null, "sswk": null, "maxProfit": 22360.000000000007, "maxRisk": 29639.999999999993, "rr": 0.7543859649122812, "exit": null, "closeDebit": 0.49, "brokerage": 0, "pl": -3119.9999999999914, "ror": -0.10526315789473657, "days": null, "result": "Loss", "notes": "At-the-money March trade. Journal: 'jumped the gun... too eager... hadnt seen a green candle.' Broke the first-green-candle rule; small loss."}, {"id": "SM-002", "acct": "SMSF", "status": "Closed", "strategy": "Bull Put Spread", "entry": null, "expiry": null, "pc": "Put", "contracts": 35, "short": 8000, "long": 7900, "width": 100, "credit": 0.08000000000000002, "index": null, "cushion": null, "rsi4": null, "rsid": null, "sswk": null, "maxProfit": 2800.000000000001, "maxRisk": 32199.999999999996, "rr": 0.08695652173913047, "exit": null, "closeDebit": 0.04, "brokerage": 0, "pl": 1400.0000000000007, "ror": 0.043478260869565244, "days": null, "result": "Win", "notes": "Closed early for most of the credit."}, {"id": "SM-003", "acct": "SMSF", "status": "Closed", "strategy": "Bear Call Spread", "entry": null, "expiry": null, "pc": "Call", "contracts": 40, "short": 8650, "long": 8750, "width": 100, "credit": 0.07, "index": null, "cushion": null, "rsi4": null, "rsid": null, "sswk": null, "maxProfit": 2800.0000000000005, "maxRisk": 37199.99999999999, "rr": 0.0752688172043011, "exit": null, "closeDebit": 0.03, "brokerage": 0, "pl": 1600.0000000000002, "ror": 0.04301075268817206, "days": null, "result": "Win", "notes": "Call credit spread, closed for partial credit."}, {"id": "SM-004", "acct": "SMSF", "status": "Open", "strategy": "Bull Put Spread", "entry": null, "expiry": null, "pc": "Put", "contracts": 0, "short": 0, "long": 0, "width": 0, "credit": 0, "index": null, "cushion": null, "rsi4": null, "rsid": null, "sswk": null, "maxProfit": null, "maxRisk": null, "rr": null, "exit": null, "closeDebit": null, "brokerage": 0, "pl": null, "ror": null, "days": null, "result": "Open", "notes": "<-- delete this row. Example of an OPEN trade: fill setup + strikes now, leave Exit/Close Debit until you close it."}];
+const GENERATED = "07 Jul 2026";
+
+// ==================== HELPERS ====================
+const $ = id => document.getElementById(id);
+const fmt$ = v => v==null?'—':(v<0?'-':'')+'$'+Math.abs(v).toLocaleString(undefined,{maximumFractionDigits:0});
+const fmtN = (v,d=2) => v==null?'—':(+v).toFixed(d);
+const fmtP = v => v==null?'—':(v*100).toFixed(1)+'%';
+const cls = v => v==null?'':(v>0?'green':v<0?'red':'');
+
+// ==================== BUILD MODE ====================
+// Logins active. To disable temporarily: set LOGIN_DISABLED to true (ask Claude).
+const LOGIN_DISABLED=false;
+
+// ==================== LIVE INDEX PRICE ====================
+// Live-ish ASX 200 level via Yahoo Finance (^AXJO): ~1-2 min delay during ASX
+// hours, last close otherwise. Refreshes every 5 minutes. The header ticker
+// (TradingView) is fully live but can't feed numbers into the page.
+let spotTouched=false;
+async function fetchLiveSpot(){
+  try{
+    const u='https://api.allorigins.win/raw?url='+encodeURIComponent('https://query1.finance.yahoo.com/v8/finance/chart/%5EAXJO?interval=1m&range=1d');
+    const j=await (await fetch(u)).json();
+    const meta=j.chart.result[0].meta;
+    const px=meta.regularMarketPrice;
+    if(!px)throw 0;
+    const t=new Date(meta.regularMarketTime*1000);
+    const prev=meta.chartPreviousClose||meta.previousClose;
+    const chg=prev?px-prev:null;
+    if(typeof MARKET!=='undefined')MARKET.spot=px;
+    $('liveHuge').textContent=px.toLocaleString(undefined,{minimumFractionDigits:1,maximumFractionDigits:1});
+    $('liveSub').innerHTML=(chg!=null?`<b class="${chg>=0?'green':'red'}">${chg>=0?'▲':'▼'} ${Math.abs(chg).toFixed(1)} (${(chg/prev*100).toFixed(2)}%)</b> · `:'')+
+      `updated ${t.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})} · feeds all pricing live`;
+    $('liveBadge').innerHTML=`ASX 200 for calculations: <b style="color:var(--accent)">${px.toFixed(1)}</b> (Yahoo, ${t.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})} — refreshes every few minutes)`;
+    if(!spotTouched&&$('prSpot'))$('prSpot').value=Math.round(px);
+    if(CURRENT){renderRecos();if(!$('t-pricer').classList.contains('hidden'))renderPricer();}
+  }catch(e){
+    if(typeof MARKET!=='undefined'){$('liveHuge').textContent=MARKET.spot.toLocaleString(undefined,{minimumFractionDigits:1});$('liveSub').textContent='live fetch unavailable — showing last close ('+MARKET.date+')';}
+    $('liveBadge').textContent='Live price fetch unavailable — using last close'+(typeof MARKET!=='undefined'?' ('+MARKET.spot+', '+MARKET.date+')':'')+'.';
+  }
+}
+setInterval(fetchLiveSpot,2*60*1000);
+
+// ==================== LIVE INDICATORS (RSI per timeframe from Yahoo XJO) ====================
+async function yCandles(interval,range){
+  const u='https://api.allorigins.win/raw?url='+encodeURIComponent(`https://query1.finance.yahoo.com/v8/finance/chart/%5EAXJO?interval=${interval}&range=${range}`);
+  const j=await(await fetch(u)).json();
+  const r=j.chart.result[0], q=r.indicators.quote[0];
+  return r.timestamp.map((t,i)=>({t,o:q.open[i],h:q.high[i],l:q.low[i],c:q.close[i]})).filter(x=>x.c!=null&&x.o!=null);
+}
+function rsiSeries(closes,period=14){
+  const out=[];let ag=0,al=0;
+  for(let i=1;i<closes.length;i++){
+    const ch=closes[i]-closes[i-1], g=Math.max(ch,0), l=Math.max(-ch,0);
+    if(i<=period){ag+=g;al+=l;out.push(null);
+      if(i===period){ag/=period;al/=period;out[out.length-1]=al===0?100:100-100/(1+ag/al);}
+    }else{ag=(ag*(period-1)+g)/period;al=(al*(period-1)+l)/period;out.push(al===0?100:100-100/(1+ag/al));}
+  }
+  return [null,...out];
+}
+function liveState(candles,side){
+  const rsi=rsiSeries(candles.map(x=>x.c));
+  let armed=false,waiting=false;
+  for(let i=0;i<candles.length;i++){
+    const r=rsi[i]; if(r==null)continue;
+    const trigger=side==='put'?r<25:r>70;
+    const confirm=side==='put'?candles[i].c>candles[i].o:candles[i].c<candles[i].o;
+    if(trigger){armed=true;waiting=false;}
+    else if(armed){waiting=true;armed=false;}
+    if(waiting&&confirm)waiting=false;   // signal fired at i; state resets
+  }
+  return {state:armed?'armed':waiting?'waiting for confirm candle':'idle',
+          lastRsi:Math.round(rsi[rsi.length-1]*10)/10};
+}
+async function refreshLiveIndicators(){
+  try{
+    const [h1,d1,w1]=await Promise.all([yCandles('1h','60d'),yCandles('1d','2y'),yCandles('1wk','5y')]);
+    const agg4=[];let key=null,cur=null;
+    for(const x of h1){
+      const dt=new Date(x.t*1000);
+      const k=dt.getUTCFullYear()+'-'+dt.getUTCMonth()+'-'+dt.getUTCDate()+'-'+Math.floor(dt.getUTCHours()/4);
+      if(k!==key){if(cur)agg4.push(cur);cur={...x};key=k;}
+      else{cur.h=Math.max(cur.h,x.h);cur.l=Math.min(cur.l,x.l);cur.c=x.c;}
+    }
+    if(cur)agg4.push(cur);
+    const data={'4h':agg4,'D':d1,'W':w1};
+    if(typeof BACKTEST!=='undefined'){
+      for(const tf of['4h','D','W'])for(const side of['put','call']){
+        const st=liveState(data[tf],side);
+        BACKTEST.signals[tf][side].state=st.state;
+        BACKTEST.signals[tf][side].lastRsi=st.lastRsi;
+      }
+      if(CURRENT)renderHero();
+    }
+  }catch(e){/* keep baked values */}
+}
+setInterval(refreshLiveIndicators,5*60*1000);
+
+// ==================== AUTH & PROFILES ====================
+// Simple profile login — NOT bank-grade security (data lives in this file);
+// it keeps each person's view to their own accounts.
+const DEFAULT_HASH='c325d78c67907c4de310049cd550486cd8a9cead710db5aa7d437aba9b41f431'; // 'trade123'
+const DEFAULT_USERS={
+  ben:{name:'Ben Love', accounts:['BL Love','SMSF']},
+  cody:{name:'Cody Love', accounts:[]},
+  sam:{name:'Sam Rolfe', accounts:[]},
+  findlay:{name:'Findlay Doyle', accounts:[]},
+};
+const LS='obd_users_v1';
+function loadUsers(){
+  const saved=JSON.parse(localStorage.getItem(LS)||'{}');
+  const u={};
+  for(const k in DEFAULT_USERS){
+    u[k]={name:DEFAULT_USERS[k].name,
+      hash:(saved[k]&&saved[k].hash)||DEFAULT_HASH,
+      accounts:(saved[k]&&saved[k].accounts)||[...DEFAULT_USERS[k].accounts]};
+  }
+  return u;
+}
+let USERS=loadUsers();
+let CURRENT=localStorage.getItem('obd_session')||null;
+function saveUsers(){
+  const out={};
+  for(const k in USERS)out[k]={hash:USERS[k].hash,accounts:USERS[k].accounts};
+  localStorage.setItem(LS,JSON.stringify(out));
+}
+async function sha256(s){
+  const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));
+  return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+}
+async function doLogin(){
+  const k=$('loginName').value, pw=$('loginPw').value;
+  if(await sha256(pw)===USERS[k].hash){
+    CURRENT=k; localStorage.setItem('obd_session',k);
+    $('loginErr').textContent=''; $('loginPw').value='';
+    enterApp();
+  } else $('loginErr').textContent='Wrong password.';
+}
+function logout(){CURRENT=null;localStorage.removeItem('obd_session');location.reload();}
+function enterApp(){
+  $('loginOverlay').style.display='none';
+  const u=USERS[CURRENT];
+  $('userchip').innerHTML=LOGIN_DISABLED
+    ?`<span style="color:var(--amber)">Build mode — login off</span> <button class="linkbtn" onclick="toggleProfile()">Profile</button>`
+    :`Signed in as <b>${u.name}</b>
+    <button class="linkbtn" onclick="toggleProfile()">Profile</button>
+    <button class="linkbtn" onclick="logout()">Log out</button>`;
+  $('profName').textContent=u.name;
+  refreshAcctUI();
+  render(); renderContracts(); renderProjection();
+  fillTradeSelect();
+}
+function toggleProfile(){$('profilePanel').classList.toggle('hidden');}
+function refreshAcctUI(){
+  const u=USERS[CURRENT];
+  $('acctList').innerHTML=u.accounts.length
+    ? u.accounts.map((a,i)=>`<div class="acct-row"><span>${a}</span><button class="linkbtn" onclick="removeAccount(${i})">remove</button></div>`).join('')
+    : '<div class="sub">No accounts yet — add one below. Then get the matching account added to the tracker so your trades flow in.</div>';
+  const sel=$('fAcct');
+  sel.innerHTML='<option value="">All my accounts</option>'+u.accounts.map(a=>`<option>${a}</option>`).join('');
+}
+function addAccount(){
+  const v=$('newAcct').value.trim();
+  if(!v)return;
+  USERS[CURRENT].accounts.push(v); $('newAcct').value='';
+  saveUsers(); refreshAcctUI(); render();
+}
+function removeAccount(i){
+  USERS[CURRENT].accounts.splice(i,1);
+  saveUsers(); refreshAcctUI(); render();
+}
+async function changePw(){
+  const a=$('pwNew').value,b=$('pwNew2').value;
+  if(a.length<4){$('pwMsg').textContent='Use at least 4 characters.';return;}
+  if(a!==b){$('pwMsg').textContent="Passwords don't match.";return;}
+  USERS[CURRENT].hash=await sha256(a); saveUsers();
+  $('pwNew').value='';$('pwNew2').value='';
+  $('pwMsg').textContent='Password changed (this computer/browser).';
+}
+$('loginPw').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();});
+
+function filtered(){
+  const a=$('fAcct').value, s=$('fStrat').value;
+  const mine=CURRENT?USERS[CURRENT].accounts:[];
+  return TRADES.filter(t=>mine.includes(t.acct)&&(!a||t.acct===a)&&(!s||t.strategy===s));
+}
+function closed(list){return list.filter(t=>t.status==='Closed'&&t.pl!=null)}
+
+// ==================== OVERVIEW ====================
+let eqChart, plChart;
+function render(){
+  const list=filtered(), cl=closed(list);
+  const wins=cl.filter(t=>t.pl>0), losses=cl.filter(t=>t.pl<0);
+  const totPL=cl.reduce((s,t)=>s+t.pl,0);
+  const grossW=wins.reduce((s,t)=>s+t.pl,0), grossL=Math.abs(losses.reduce((s,t)=>s+t.pl,0));
+  const openRisk=list.filter(t=>t.status==='Open').reduce((s,t)=>s+(t.maxRisk||0),0);
+
+  $('kpis').innerHTML = [
+    ['Closed trades', cl.length, ''],
+    ['Win rate', cl.length?((wins.length/cl.length*100).toFixed(0)+'%'):'—', wins.length+'W / '+losses.length+'L'],
+    ['Total P/L (net)', fmt$(totPL), '', cls(totPL)],
+    ['Avg win', fmt$(wins.length?grossW/wins.length:null), '', 'green'],
+    ['Avg loss', fmt$(losses.length?-grossL/losses.length:null), '', 'red'],
+    ['Profit factor', losses.length?fmtN(grossW/grossL):'∞', 'gross wins ÷ gross losses', grossL&&grossW/grossL>=1?'green':'red'],
+    ['Open max risk', fmt$(openRisk), list.filter(t=>t.status==='Open').length+' open', 'amber'],
+  ].map(([k,v,s,c])=>`<div class="card"><div class="k">${k}</div><div class="v ${c||''}">${v}</div><div class="s">${s||''}</div></div>`).join('');
+
+  // Equity curve
+  let cum=0; const eq=cl.map(t=>{cum+=t.pl;return cum});
+  const labels=cl.map(t=>t.id);
+  if(eqChart)eqChart.destroy();
+  eqChart=new Chart($('chEquity'),{type:'line',data:{labels,datasets:[{data:eq,borderColor:'#58a6ff',backgroundColor:'rgba(88,166,255,.08)',fill:true,tension:.25,pointRadius:4}]},
+    options:{plugins:{legend:{display:false}},scales:{y:{grid:{color:'#21262d'},ticks:{color:'#8b949e',callback:v=>'$'+v.toLocaleString()}},x:{grid:{display:false},ticks:{color:'#8b949e'}}}}});
+
+  if(plChart)plChart.destroy();
+  plChart=new Chart($('chPL'),{type:'bar',data:{labels,datasets:[{data:cl.map(t=>t.pl),backgroundColor:cl.map(t=>t.pl>=0?'rgba(63,185,80,.7)':'rgba(248,81,73,.7)')}]},
+    options:{plugins:{legend:{display:false}},scales:{y:{grid:{color:'#21262d'},ticks:{color:'#8b949e',callback:v=>'$'+v.toLocaleString()}},x:{grid:{display:false},ticks:{color:'#8b949e'}}}}});
+
+  // Winners vs losers
+  const avg=(arr,f)=>{const v=arr.map(f).filter(x=>x!=null);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null};
+  const rows=[
+    ['Net credit (pts)', t=>t.credit, v=>fmtN(v)],
+    ['Contracts', t=>t.contracts, v=>fmtN(v,0)],
+    ['Max risk $', t=>t.maxRisk, fmt$],
+    ['R:R (reward ÷ risk)', t=>t.rr, v=>fmtN(v)],
+    ['Cushion (pts)', t=>t.cushion, v=>fmtN(v,0)],
+    ['RSI 4h', t=>t.rsi4, v=>fmtN(v,0)],
+    ['RSI Daily', t=>t.rsid, v=>fmtN(v,0)],
+    ['SS Weekly', t=>t.sswk, v=>fmtN(v,0)],
+  ];
+  $('wvl').innerHTML='<tr><th>Metric (avg)</th><th class="green">Winners</th><th class="red">Losers</th></tr>'+
+    rows.map(([n,f,fm])=>`<tr><td>${n}</td><td class="green">${fm(avg(wins,f))}</td><td class="red">${fm(avg(losses,f))}</td></tr>`).join('');
+
+  // Winning trades table
+  $('winTable').innerHTML=tradeHeader()+wins.map(tradeRow).join('');
+  // All trades
+  renderAll(list);
+  // Risk tab
+  const open=list.filter(t=>t.status==='Open');
+  $('riskKpis').innerHTML=[
+    ['Open positions',open.length,''],
+    ['Total max risk',fmt$(openRisk),'','amber'],
+    ['Total max profit',fmt$(open.reduce((s,t)=>s+(t.maxProfit||0),0)),'','green'],
+  ].map(([k,v,s,c])=>`<div class="card"><div class="k">${k}</div><div class="v ${c||''}">${v}</div><div class="s">${s||''}</div></div>`).join('');
+  $('openTable').innerHTML=tradeHeader()+ (open.length?open.map(tradeRow).join(''):'<tr><td colspan="12" style="color:var(--muted)">No open trades in the current filter.</td></tr>');
+  renderStatements();
+  renderHero();
+  renderRecos();
+}
+
+function tradeHeader(){
+  return `<tr><th>ID</th><th>Acct</th><th>Strategy</th><th>Entry</th><th>Expiry</th><th>Strikes</th><th>Ctr</th><th>Credit</th><th>Max Risk</th><th>P/L $</th><th>RoR</th><th>Result</th><th>Notes</th></tr>`;
+}
+function tradeRow(t){
+  return `<tr><td>${t.id}</td><td>${t.acct}</td><td>${t.strategy||''}</td><td>${t.entry||'—'}</td><td>${t.expiry||'—'}</td>
+  <td>${t.short||''}/${t.long||''}</td><td>${t.contracts??''}</td><td>${fmtN(t.credit)}</td><td>${fmt$(t.maxRisk)}</td>
+  <td class="${cls(t.pl)}">${fmt$(t.pl)}</td><td class="${cls(t.ror)}">${fmtP(t.ror)}</td>
+  <td><span class="pill ${t.result||''}">${t.result||''}</span></td><td class="notes-cell">${t.notes||''}</td></tr>`;
+}
+
+let sortKey='id', sortDir=1;
+function renderAll(list){
+  const sorted=[...list].sort((a,b)=>{
+    const x=a[sortKey], y=b[sortKey];
+    if(x==null)return 1; if(y==null)return -1;
+    return (x>y?1:x<y?-1:0)*sortDir;
+  });
+  $('allTable').innerHTML=`<tr>${[['id','ID'],['acct','Acct'],['strategy','Strategy'],['entry','Entry'],['expiry','Expiry'],['short','Strikes'],['contracts','Ctr'],['credit','Credit'],['maxRisk','Max Risk'],['pl','P/L $'],['ror','RoR'],['result','Result'],['notes','Notes']].map(([k,n])=>`<th onclick="setSort('${k}')">${n}${sortKey===k?(sortDir>0?' ▲':' ▼'):''}</th>`).join('')}</tr>`+sorted.map(tradeRow).join('');
+}
+function setSort(k){ if(sortKey===k)sortDir*=-1; else{sortKey=k;sortDir=1;} renderAll(filtered()); }
+
+// ==================== SCENARIO MATCHER ====================
+function runScenario(){
+  const tol=+$('sTol').value;
+  const T={rsi4:10*tol, rsid:10*tol, sswk:15*tol, cushion:75*tol, credit:0.15*tol};
+  const inp={
+    strategy:$('sStrat').value||null,
+    rsi4:$('sRsi4').value===''?null:+$('sRsi4').value,
+    rsid:$('sRsiD').value===''?null:+$('sRsiD').value,
+    sswk:$('sSsWk').value===''?null:+$('sSsWk').value,
+    cushion:$('sCush').value===''?null:+$('sCush').value,
+    credit:$('sCred').value===''?null:+$('sCred').value,
+  };
+  const active=Object.entries(inp).filter(([k,v])=>v!==null);
+  if(!active.length){$('scenOut').innerHTML='<div class="note">Enter at least one criterion.</div>';return;}
+
+  const cl=closed(filtered());
+  let noData=0;
+  const matches=cl.filter(t=>{
+    for(const [k,v] of active){
+      if(k==='strategy'){ if(t.strategy!==v) return false; continue; }
+      if(t[k]==null){ noData++; return false; }
+      if(Math.abs(t[k]-v)>T[k]) return false;
+    }
+    return true;
+  });
+  const wins=matches.filter(t=>t.pl>0);
+  const winPct=matches.length?wins.length/matches.length*100:null;
+  const avgPL=matches.length?matches.reduce((s,t)=>s+t.pl,0)/matches.length:null;
+  const avgRoR=matches.length?matches.reduce((s,t)=>s+(t.ror||0),0)/matches.length:null;
+  const col=winPct==null?'':winPct>=70?'green':winPct>=50?'amber':'red';
+
+  $('scenOut').innerHTML=`
+    <div class="big ${col}">${winPct==null?'No matches':winPct.toFixed(0)+'% won'}</div>
+    <div class="match-summary">
+      <div class="card"><div class="k">Matching trades</div><div class="v">${matches.length}</div><div class="s">of ${cl.length} closed in filter</div></div>
+      <div class="card"><div class="k">Record</div><div class="v">${wins.length}W / ${matches.length-wins.length}L</div></div>
+      <div class="card"><div class="k">Avg P/L</div><div class="v ${cls(avgPL)}">${fmt$(avgPL)}</div></div>
+      <div class="card"><div class="k">Avg return on risk</div><div class="v ${cls(avgRoR)}">${fmtP(avgRoR)}</div></div>
+    </div>
+    ${matches.length&&matches.length<5?'<div class="note">Small sample — treat this % as indicative only.</div>':''}
+    ${noData?`<div class="note">${noData} closed trade(s) were excluded because the tracker is missing the indicator values you filtered on. Fill RSI/SS/Index @ Entry in the tracker to include them.</div>`:''}
+    ${matches.length?`<table>${tradeHeader()}${matches.map(tradeRow).join('')}</table>`:''}`;
+}
+
+// ==================== CONTRACT CALCULATOR ====================
+// Formulas from CONTRACT CALCULATOR.xlsx (Ben/Cody sheets):
+// margin=(B-D)*C*10  test=A-margin  gross=C*D*10  fees=90*C/100+220
+function renderContracts(){
+  const cap=+$('cCap').value||0, spread=+$('cSpread').value||100, prem=+$('cPrem').value||0;
+  const marginPer=(spread-prem)*10;
+  const BUFFER=1000; // keep at least $1,000 spare
+  let maxC = marginPer>0 ? Math.floor((cap-BUFFER)/marginPer) : 0;
+  if(maxC<0)maxC=0;
+  const g=maxC*prem*10, fees=90*maxC/100+220;
+  $('cKpis').innerHTML=[
+    ['Recommended contracts', maxC, 'keeps at least $1,000 spare','green'],
+    ['Margin at max', fmt$(marginPer*maxC), 'headroom '+fmt$(cap-marginPer*maxC),''],
+    ['Gross profit at max', fmt$(g), 'if spread expires worthless','green'],
+    ['Fees', fmt$(fees), '$220 comm + $90/100 ctr reg',''],
+    ['Net account after', fmt$(cap+g-fees), '','green'],
+  ].map(([k,v,s,c])=>`<div class="card"><div class="k">${k}</div><div class="v ${c||''}">${v}</div><div class="s">${s||''}</div></div>`).join('');
+
+  const lo=Math.max(1,maxC-8), hi=maxC+8;
+  let rows='';
+  for(let c=lo;c<=hi;c++){
+    const m=marginPer*c, t=cap-m, gp=c*prem*10, fee=90*c/100+220;
+    const ok=t>=BUFFER, tight=t>0&&t<BUFFER;
+    const verdict=ok?'YES':tight?'TOO TIGHT':'NO';
+    rows+=`<tr ${c===maxC?'style="outline:1px solid var(--blue)"':''}${tight||t<=0?' style="background:rgba(248,81,73,.07)"':''}><td>${c}</td><td>${fmt$(m)}</td>
+      <td class="${ok?'green':'red'}">${fmt$(t)}</td><td><span class="pill ${ok?'Win':'Loss'}">${verdict}</span></td>
+      <td>${fmt$(gp)}</td><td>${fmt$(fee)}</td><td>${fmt$(cap+gp-fee)}</td></tr>`;
+  }
+  $('cTable').innerHTML=`<tr><th>Contracts</th><th>Max Margin</th><th>Headroom (need ≥$1,000)</th><th>Fits?</th><th>Gross Profit</th><th>Fees</th><th>Net Account</th></tr>`+rows;
+}
+['cCap','cSpread','cPrem'].forEach(id=>$(id).oninput=renderContracts);
+
+// ==================== PROJECTION CALCULATOR ====================
+// Model from PROJECTION CALCULATOR.xlsx (corrected formula applied to all cells):
+// value = P*(1+r/4)^(4n) + contrib*((1+r/4)^(4n)-1)/(r/4)
+const P_RATES=[0.20,0.25,0.30,0.35,0.40];
+const P_COLORS=['#58a6ff','#7ee787','#d29922','#ff7b72','#bc8cff'];
+let projChart;
+function projVal(P,r,contrib,years){const q=r/4,k=4*years;return P*Math.pow(1+q,k)+ (q>0?contrib*(Math.pow(1+q,k)-1)/q:contrib*k);}
+function renderProjection(){
+  const P=+$('pCap').value||0, contrib=+$('pContrib').value||0, yrs=Math.min(40,Math.max(1,+$('pYears').value||20));
+  const years=[...Array(yrs)].map((_,i)=>i+1);
+  if(projChart)projChart.destroy();
+  projChart=new Chart($('chProj'),{type:'line',data:{labels:years.map(y=>'Y'+y),
+    datasets:P_RATES.map((r,i)=>({label:(r*100)+'% p.a.',data:years.map(y=>projVal(P,r,contrib,y)),borderColor:P_COLORS[i],pointRadius:0,tension:.2}))},
+    options:{plugins:{legend:{labels:{color:'#8b949e'}}},scales:{y:{type:'logarithmic',grid:{color:'#21262d'},ticks:{color:'#8b949e',callback:v=>'$'+(+v).toLocaleString()}},x:{grid:{display:false},ticks:{color:'#8b949e'}}}}});
+  const milestones=years.filter(y=>y===1||y===2||y===3||y===5||y%5===0);
+  $('pTable').innerHTML=`<tr><th>Rate (p.a.)</th>${milestones.map(y=>`<th>Year ${y}</th>`).join('')}</tr>`+
+    P_RATES.map((r,i)=>`<tr><td style="color:${P_COLORS[i]}">${(r*100)}% + ${fmt$(contrib)}/qtr</td>${milestones.map(y=>`<td>${fmt$(projVal(P,r,contrib,y))}</td>`).join('')}</tr>`).join('');
+}
+['pCap','pContrib','pYears'].forEach(id=>$(id).oninput=renderProjection);
+
+// ==================== TRADE CHARTS (Scenario tab) ====================
+// Auto-backfill indicator values computed from XJO history (only where tracker is blank)
+if(typeof TRADE_ENRICH!=='undefined'){
+  TRADES.forEach(t=>{const e=TRADE_ENRICH[t.id];if(e)for(const k in e)if(t[k]==null)t[k]=e[k];});
+}
+let lwCharts=[], curTF='4h';
+function chartableTrades(){
+  const mine=CURRENT?USERS[CURRENT].accounts:[];
+  return TRADES.filter(t=>t.entry&&mine.includes(t.acct));
+}
+function fillTradeSelect(){
+  const opts=chartableTrades();
+  $('chTrade').innerHTML=opts.length
+    ? opts.map(t=>`<option value="${t.id}">${t.id} — ${t.strategy} ${t.short}/${t.long} (${t.entry}) ${t.result||''}</option>`).join('')
+    : '<option value="">No trades with an entry date</option>';
+}
+function drawTradeChart(){
+  lwCharts.forEach(c=>c.remove()); lwCharts=[];
+  $('chartMsg').style.display='none';
+  if(typeof LightweightCharts==='undefined'||typeof XJO_SERIES==='undefined'){
+    $('chartMsg').style.display='block';
+    $('chartMsg').textContent='Chart data not loaded — axjo_series.js must sit in the same folder as this file, and the chart library needs internet the first time.';
+    return;
+  }
+  const t=TRADES.find(x=>x.id===$('chTrade').value);
+  if(!t)return;
+  const S=XJO_SERIES[curTF];
+  const entryTs=Date.parse(t.entry+'T00:00:00Z')/1000;
+  const exitTs=t.exit?Date.parse(t.exit+'T00:00:00Z')/1000:null;
+  const expTs=t.expiry?Date.parse(t.expiry+'T00:00:00Z')/1000:null;
+  if(entryTs<S.t[0]){
+    $('chartMsg').style.display='block';
+    $('chartMsg').textContent=`No ${curTF==='4h'?'4-hourly':curTF==='D'?'daily':'weekly'} history that far back for ${t.id} — try Daily or Weekly candles.`;
+    return;
+  }
+  const base={layout:{background:{color:'transparent'},textColor:'#8b949e'},
+    grid:{vertLines:{color:'#21262d'},horzLines:{color:'#21262d'}},
+    rightPriceScale:{borderColor:'#2d3646'},
+    timeScale:{borderColor:'#2d3646',timeVisible:curTF==='4h'}};
+  const cP=LightweightCharts.createChart($('lwPrice'),{...base,height:300});
+  const cR=LightweightCharts.createChart($('lwRsi'),{...base,height:110});
+  const cS=LightweightCharts.createChart($('lwSs'),{...base,height:110});
+  lwCharts=[cP,cR,cS];
+
+  const candles=cP.addCandlestickSeries({upColor:'#3fb950',downColor:'#f85149',borderVisible:false,wickUpColor:'#3fb950',wickDownColor:'#f85149'});
+  candles.setData(S.t.map((ts,i)=>({time:ts,open:S.o[i],high:S.h[i],low:S.l[i],close:S.c[i]})));
+  if(t.short)candles.createPriceLine({price:t.short,color:'#f85149',lineStyle:2,title:'short '+t.short});
+  if(t.long)candles.createPriceLine({price:t.long,color:'#8b949e',lineStyle:2,title:'long '+t.long});
+  const near=ts=>S.t.reduce((a,b)=>Math.abs(b-ts)<Math.abs(a-ts)?b:a);
+  const marks=[{time:near(entryTs),position:'belowBar',color:'#58a6ff',shape:'arrowUp',text:'Entry'}];
+  if(exitTs&&exitTs>=S.t[0])marks.push({time:near(exitTs),position:'aboveBar',color:'#d29922',shape:'arrowDown',text:'Exit'});
+  if(expTs&&expTs>=S.t[0]&&expTs<=S.t[S.t.length-1])marks.push({time:near(expTs),position:'aboveBar',color:'#8b949e',shape:'circle',text:'Expiry'});
+  candles.setMarkers(marks.sort((a,b)=>a.time-b.time));
+
+  const line=(chart,data,color)=>{const s=chart.addLineSeries({color,lineWidth:1.5,priceLineVisible:false,lastValueVisible:false});
+    s.setData(S.t.map((ts,i)=>({time:ts,value:data[i]})).filter(p=>p.value!=null));return s;};
+  const rsiS=line(cR,S.rsi,'#58a6ff');
+  rsiS.createPriceLine({price:70,color:'#2d3646',lineStyle:2,title:''});
+  rsiS.createPriceLine({price:30,color:'#2d3646',lineStyle:2,title:''});
+  const kS=line(cS,S.k,'#58a6ff'); line(cS,S.d,'#d29922');
+  kS.createPriceLine({price:80,color:'#2d3646',lineStyle:2,title:''});
+  kS.createPriceLine({price:20,color:'#2d3646',lineStyle:2,title:''});
+
+  // keep the three time scales in sync
+  let syncing=false;
+  lwCharts.forEach(src=>src.timeScale().subscribeVisibleLogicalRangeChange(r=>{
+    if(syncing||!r)return; syncing=true;
+    lwCharts.forEach(dst=>{if(dst!==src)dst.timeScale().setVisibleLogicalRange(r);});
+    syncing=false;
+  }));
+
+  // zoom to entry ± context
+  const iE=S.t.findIndex(ts=>ts>=entryTs);
+  const iX=exitTs?S.t.findIndex(ts=>ts>=exitTs):-1;
+  const from=Math.max(0,iE-40), to=Math.min(S.t.length-1,(iX>0?iX:iE)+15);
+  cP.timeScale().setVisibleLogicalRange({from,to});
+}
+document.querySelectorAll('.tfbtn').forEach(el=>el.onclick=()=>{
+  document.querySelectorAll('.tfbtn').forEach(x=>x.classList.remove('active'));
+  el.classList.add('active'); curTF=el.dataset.tf; drawTradeChart();
+});
+$('chTrade').onchange=drawTradeChart;
+
+// ==================== BACKTEST PAGE ====================
+let btTF='4h', btChart;
+const TF_LABEL={'4h':'4-hourly','D':'Daily','W':'Weekly'};
+function renderBacktest(){
+  if(typeof BACKTEST==='undefined'){$('btState').innerHTML='<div class="note">Backtest data not loaded — axjo_series.js must sit next to this file.</div>';return;}
+  const sig=BACKTEST.signals;
+  // signal state cards for all 3 timeframes
+  $('btState').innerHTML=['4h','D','W'].map(tf=>{
+    const p=sig[tf].put,c=sig[tf].call;
+    const live=p.state!=='idle'?`PUT setup ${p.state}`:c.state!=='idle'?`CALL setup ${c.state}`:'no setup forming';
+    const col=p.state!=='idle'||c.state!=='idle'?'amber':'';
+    return `<div class="card"><div class="k">${TF_LABEL[tf]} — RSI now ${p.lastRsi}</div>
+      <div class="v ${col}" style="font-size:16px">${live}</div>
+      <div class="s">${p.count} put / ${c.count} call signals in history</div></div>`;
+  }).join('');
+
+  const mk=(side,tbl)=>{
+    const st=sig[btTF][side].stats, base=BACKTEST.baseline[side];
+    const offs=Object.keys(st).map(Number).sort((a,b)=>side==='put'?b-a:a-b);
+    $(tbl).innerHTML=`<tr><th>Strike</th><th>Win %</th><th>Never touched</th><th>n</th><th>Any-day baseline</th></tr>`+
+      offs.map(o=>{
+        const [w,n,nt]=st[o], b=base[o]?base[o][0]:null;
+        const col=w>=90?'green':w>=75?'amber':'red';
+        const zone=Math.abs(o)>=300&&Math.abs(o)<=500?' style="background:rgba(88,166,255,.05)"':'';
+        return `<tr${zone}><td>${Math.abs(o)} pts ${side==='put'?'below':'above'}</td>
+          <td class="${col}"><b>${w}%</b></td><td>${nt}%</td><td>${n}</td>
+          <td class="sub">${b!=null?b+'%':'—'}</td></tr>`;
+      }).join('');
+    const n0=offs.length?st[offs[0]][1]:0;
+    return {offs, st, n:n0};
+  };
+  const P=mk('put','btPutT'), C=mk('call','btCallT');
+  $('btPutH').textContent=`Puts (RSI<25 → first green) — ${sig[btTF].put.count} signals`;
+  $('btCallH').textContent=`Calls (RSI>70 → first red) — ${sig[btTF].call.count} signals`;
+
+  const small=Math.min(P.n||99,C.n||99);
+  $('btRecent').innerHTML=
+    (small<15?`⚠ Small sample on ${TF_LABEL[btTF]} (n=${small}) — treat percentages as indicative. `:'')+
+    `Recent put signals: ${sig[btTF].put.recent.join(', ')||'none'} · Recent call signals: ${sig[btTF].call.recent.join(', ')||'none'}. `+
+    `Baseline = every trading day ${new Date(BACKTEST.meta.first*1000).getFullYear()}–${new Date(BACKTEST.meta.last*1000).getFullYear()} (${BACKTEST.meta.entries} entries). Shaded rows = your usual 300–500 pt zone.`;
+
+  const labels=[-600,-500,-400,-300,-200,-100,100,200,300,400,500,600];
+  const get=(src,o)=>src[o]?src[o][0]:null;
+  if(btChart)btChart.destroy();
+  btChart=new Chart($('chBt'),{type:'line',data:{labels:labels.map(o=>(o<0?'-':'+')+Math.abs(o)),
+    datasets:[
+      {label:'Signal entries',data:labels.map(o=>get(sig[btTF][o<0?'put':'call'].stats,o)),borderColor:'#7ee787',pointRadius:4,tension:.2},
+      {label:'Any-day baseline',data:labels.map(o=>get(BACKTEST.baseline[o<0?'put':'call'],o)),borderColor:'#8b949e',borderDash:[5,4],pointRadius:2,tension:.2},
+    ]},
+    options:{plugins:{legend:{labels:{color:'#8b949e'}}},
+      scales:{y:{min:0,max:100,grid:{color:'#21262d'},ticks:{color:'#8b949e',callback:v=>v+'%'}},
+        x:{grid:{display:false},ticks:{color:'#8b949e'},title:{display:true,text:'puts below market  ←  strike distance (pts)  →  calls above market',color:'#8b949e'}}}}});
+}
+document.querySelectorAll('.btbtn').forEach(el=>el.onclick=()=>{
+  document.querySelectorAll('.btbtn').forEach(x=>x.classList.remove('active'));
+  el.classList.add('active'); btTF=el.dataset.btf; renderBacktest();
+});
+
+// ==================== OVERVIEW HERO + RECOMMENDED TRADES ====================
+let donutChart;
+function nextExpiry(minDays){
+  const now=new Date();
+  for(let k=0;k<=5;k++){
+    const y=now.getUTCFullYear(), m=now.getUTCMonth()+k;
+    const first=new Date(Date.UTC(y,m,1));
+    const thur=1+((4-first.getUTCDay()+7)%7)+14;   // third Thursday
+    const exp=new Date(Date.UTC(y,m,thur));
+    if((exp-Date.now())/864e5>=minDays)return exp;
+  }
+}
+function sigStates(){
+  if(typeof BACKTEST==='undefined')return null;
+  return BACKTEST.signals;
+}
+function renderHero(){
+  const cl=closed(filtered());
+  const wins=cl.filter(t=>t.pl>0), losses=cl.filter(t=>t.pl<0);
+  const totPL=cl.reduce((s,t)=>s+t.pl,0);
+  const avgW=wins.length?wins.reduce((s,t)=>s+t.pl,0)/wins.length:0;
+  const avgL=losses.length?losses.reduce((s,t)=>s+t.pl,0)/losses.length:0;
+  $('heroPL').textContent=fmt$(totPL);
+  $('heroPL').className='huge '+cls(totPL);
+  $('heroPLsub').textContent=`${cl.length} closed trades · avg win ${fmt$(avgW)} vs avg loss ${fmt$(avgL)}`;
+  if(donutChart)donutChart.destroy();
+  donutChart=new Chart($('chDonut'),{type:'doughnut',data:{labels:['Wins','Losses'],
+    datasets:[{data:[wins.length,losses.length],backgroundColor:['#3fb950','#f85149'],borderWidth:0}]},
+    options:{cutout:'72%',plugins:{legend:{display:false}},maintainAspectRatio:false}});
+  $('heroWR').innerHTML=cl.length?`<b style="font-size:20px;color:var(--text)">${(wins.length/cl.length*100).toFixed(0)}%</b> — ${wins.length}W / ${losses.length}L`:'no closed trades';
+  // plain-english signal read
+  const sig=sigStates();
+  if(!sig){$('heroSignals').innerHTML='<div class="s">No signal data.</div>';return;}
+  let any=false, html='';
+  for(const tf of ['4h','D','W']){
+    const p=sig[tf].put, c=sig[tf].call;
+    let txt='nothing forming', dot='g';
+    if(p.state==='waiting for confirm candle'){txt='<b>PUT setup — waiting for the green candle</b>';dot='gr';any=true;}
+    else if(p.state==='armed'){txt='<b>RSI oversold — put setup arming</b>';dot='a';any=true;}
+    else if(c.state==='waiting for confirm candle'){txt='<b>CALL setup — waiting for the red candle</b>';dot='gr';any=true;}
+    else if(c.state==='armed'){txt='<b>RSI overbought — call setup arming</b>';dot='a';any=true;}
+    html+=`<div class="sigline"><span class="dot ${dot}"></span>${TF_LABEL[tf]} (RSI ${p.lastRsi}): ${txt}</div>`;
+  }
+  $('heroSignals').innerHTML=`<div class="huge" style="font-size:26px" >${any?'<span class="green">Setup forming ✓</span>':'<span style="color:var(--muted)">Not yet — wait</span>'}</div>`+html;
+}
+function renderRecos(){
+  if(typeof MARKET==='undefined'||typeof BACKTEST==='undefined'){$('recoCards').innerHTML='';$('recoNote').textContent='Market data not loaded.';return;}
+  const spot=MARKET.spot, iv=statementIv()||MARKET.rv20;
+  const exp=nextExpiry(45), days=Math.round((exp-Date.now())/864e5), T=days/365;
+  const expISO=exp.toISOString().slice(0,10);
+  const sig=BACKTEST.signals;
+  let cards='';
+  for(const side of ['put','call']){
+    const live=['4h','D','W'].filter(tf=>sig[tf][side].state!=='idle');
+    const shortK=Math.round((spot+(side==='put'?-400:400))/50)*50;
+    const longK=side==='put'?shortK-100:shortK+100;
+    const Q=quoteSpread(side,shortK,longK,spot,T,typeof SKEW!=='undefined'?null:iv);
+    const credit=Q.net/100;
+    const win=(sig.D[side].stats[side==='put'?'-400':'400']||[null,0])[0];
+    const base=(BACKTEST.baseline[side][side==='put'?'-400':'400']||[null])[0];
+    const maxP=credit*1000, maxR=(1-credit)*1000; // per contract
+    cards+=`<div class="reco-card ${live.length?'hot':''}">
+      <span class="reco-badge ${live.length?'live':'wait'}">${live.length?'SIGNAL LIVE — '+live.map(t=>TF_LABEL[t]).join(', '):'NO SIGNAL — WAIT'}</span>
+      <div class="strikes">${side==='put'?'Bull Put':'Bear Call'} ${shortK}/${longK}</div>
+      <div class="row"><span>400 pts ${side==='put'?'below':'above'} the market · expiry ${expISO} (${days}d)</span></div>
+      <div class="row"><span>Projected credit</span><b>${credit.toFixed(2)} (range ${(Q.lo/100).toFixed(2)}–${(Q.hi/100).toFixed(2)})</b></div>
+      <div class="row"><span>Per contract</span><b class="green">+${fmt$(maxP)}</b></div>
+      <div class="row"><span>Max risk per contract</span><b class="red">${fmt$(maxR)}</b></div>
+      <div class="row"><span>10-yr win rate (your daily rule)</span><b>${win!=null?win+'%':'—'}</b></div>
+      <div class="row"><span>Any-day baseline</span><b>${base!=null?base+'%':'—'}</b></div>
+      <button style="margin-top:10px;width:100%" onclick="usePricer('${side}',${shortK},${longK},'${expISO}')">Open in Spread Pricer →</button>
+    </div>`;
+  }
+  $('recoCards').innerHTML=cards;
+  $('recoNote').textContent=`Strikes at your backtested 400-pt zone, priced at IV ${(iv*100).toFixed(1)}%${statementIv()?' (calibrated from your latest statement)':''}, index ${Math.round(spot)} (${MARKET.date} close). Your rules say only enter when a signal is live. This is your own system applied mechanically — not financial advice.`;
+}
+function usePricer(side,shortK,longK,exp){
+  fillStrikeSelects();
+  $('prSide').value=side;$('prShort').value=shortK;$('prLong').value=longK;$('prExp').value=exp;
+  document.querySelector('.tab[data-t="pricer"]').click();
+}
+
+// ==================== ASK-THE-DASHBOARD BOT ====================
+function toggleChat(){
+  const open=$('chatPanel').classList.toggle('hidden');
+  $('chatBtn').textContent=open?'?':'✕';
+  if(!open&&!$('chatMsgs').children.length)botSay("G'day! Ask me about your stats, open positions, signals, backtest odds, or type strikes like \"price 8400/8300\" for a quote. Type help for the full list.");
+  if(!open)$('chatIn').focus();
+}
+function botSay(t){const d=document.createElement('div');d.className='msg bot';d.textContent=t;$('chatMsgs').appendChild(d);$('chatMsgs').scrollTop=1e9;}
+function userSay(t){const d=document.createElement('div');d.className='msg user';d.textContent=t;$('chatMsgs').appendChild(d);$('chatMsgs').scrollTop=1e9;}
+function chatSend(){
+  const q=$('chatIn').value.trim(); if(!q)return;
+  userSay(q); $('chatIn').value='';
+  setTimeout(()=>botSay(botAnswer(q.toLowerCase())),200);
+}
+$('chatIn').addEventListener('keydown',e=>{if(e.key==='Enter')chatSend();});
+function botAnswer(q){
+  const cl=closed(filtered());
+  const wins=cl.filter(t=>t.pl>0), losses=cl.filter(t=>t.pl<0);
+  const totPL=cl.reduce((s,t)=>s+t.pl,0);
+  // price NNNN/NNNN
+  let m=q.match(/(\d{4})\s*\/\s*(\d{4})/);
+  if(m&&typeof MARKET!=='undefined'){
+    const a=+m[1],b=+m[2];
+    const side=q.includes('call')?'call':(a<MARKET.spot?'put':'call');
+    const sK=side==='put'?Math.max(a,b):Math.min(a,b), lK=side==='put'?Math.min(a,b):Math.max(a,b);
+    const exp=nextExpiry(45), days=Math.round((exp-Date.now())/864e5);
+    const Q=quoteSpread(side,sK,lK,MARKET.spot,days/365,typeof SKEW!=='undefined'?null:(statementIv()||MARKET.rv20));
+    return `${side==='put'?'Bull put':'Bear call'} ${sK}/${lK}, expiry ${exp.toISOString().slice(0,10)} (${days}d): projected ${(Q.net/100).toFixed(2)}, broker range ${(Q.lo/100).toFixed(2)}–${(Q.hi/100).toFixed(2)}. Open the Spread Pricer for full detail.`;
+  }
+  if(/help/.test(q))return 'I can answer:\n• "win rate" / "P&L" / "best trade" / "worst trade"\n• "open positions" / "margin"\n• "should I trade" / "signals"\n• "price 8400/8300" (add "call" for calls)\n• "backtest 400" — odds at that distance\n• "iv" / "volatility"\nFor anything deeper, ask Claude in Cowork.';
+  if(/win *rate|how many win/.test(q))return cl.length?`Win rate: ${(wins.length/cl.length*100).toFixed(0)}% — ${wins.length} wins, ${losses.length} losses from ${cl.length} closed trades.`:'No closed trades in view.';
+  if(/p ?& ?l|profit|how much.*(made|lost)|total/.test(q))return `Total net P/L: ${fmt$(totPL)}. Avg win ${fmt$(wins.length?wins.reduce((s,t)=>s+t.pl,0)/wins.length:0)}, avg loss ${fmt$(losses.length?losses.reduce((s,t)=>s+t.pl,0)/losses.length:0)}.`;
+  if(/best trade/.test(q)){const b=[...cl].sort((x,y)=>y.pl-x.pl)[0];return b?`Best: ${b.id} ${b.strategy} ${b.short}/${b.long} → ${fmt$(b.pl)}.`:'No trades.';}
+  if(/worst trade|biggest loss/.test(q)){const b=[...cl].sort((x,y)=>x.pl-y.pl)[0];return b?`Worst: ${b.id} ${b.strategy} ${b.short}/${b.long} → ${fmt$(b.pl)}. ${b.notes||''}`:'No trades.';}
+  if(/open|position|margin/.test(q)){
+    const sts=myStatements();
+    if(!sts.length)return 'No statement positions loaded for your accounts.';
+    let out='';
+    for(const st of sts){for(const sp of st.spreads){
+      out+=`${sp.pc==='Put'?'Bull put':'Bear call'} ${sp.shortStrike}/${sp.longStrike} ×${sp.qty}, exp ${sp.expiry}: entry ${(sp.entryCredit/100).toFixed(2)}, now ${(sp.nowPrice/100).toFixed(2)}, unrealised ${fmt$(sp.unrealised)}.\n`;}
+      const f=st.financials;
+      if(f.excess<0)out+=`⚠ Margin shortfall ${fmt$(Math.abs(f.excess))} — balance ${fmt$(f.balance)}, margin held ${fmt$(Math.abs(f.margin))}.`;
+      else out+=`Balance ${fmt$(f.balance)}, margin ${fmt$(Math.abs(f.margin))}, excess ${fmt$(f.excess)}.`;
+    }
+    return out+' (as at '+sts[0].asOf+')';
+  }
+  if(/should i trade|signal|setup/.test(q)){
+    const sig=sigStates(); if(!sig)return 'No signal data loaded.';
+    let any=[];
+    for(const tf of['4h','D','W'])for(const s of['put','call'])if(sig[tf][s].state!=='idle')any.push(`${TF_LABEL[tf]} ${s.toUpperCase()}: ${sig[tf][s].state}`);
+    return any.length?'Yes — '+any.join('; ')+'. Check the Overview cards.':`No. Nothing forming — 4h RSI ${sig['4h'].put.lastRsi}, daily ${sig['D'].put.lastRsi}, weekly ${sig['W'].put.lastRsi}. Your rules say wait for RSI <25 (puts) or >70 (calls).`;
+  }
+  m=q.match(/backtest\s*(\d{3})/);
+  if(m&&typeof BACKTEST!=='undefined'){
+    const off=m[1];
+    const p=BACKTEST.signals.D.put.stats['-'+off], c=BACKTEST.signals.D.call.stats[off];
+    return `At ${off} pts (daily rule, 10y): puts ${p?p[0]+'% win (n='+p[1]+')':'n/a'}, calls ${c?c[0]+'% win (n='+c[1]+')':'n/a'}.`;
+  }
+  if(/\biv\b|volatil/.test(q)){
+    const s=statementIv();
+    return `Implied vol from your latest statement: ${s?(s*100).toFixed(1)+'%':'n/a'}. Realized vol (20d): ${typeof MARKET!=='undefined'?(MARKET.rv20*100).toFixed(1)+'%':'n/a'}.`;
+  }
+  return "Not sure on that one — type help for what I know. For anything deeper, ask Claude in Cowork (it built me).";
+}
+
+// ==================== NIGHTLY STATEMENT POSITIONS ====================
+// Map broker account names/numbers -> dashboard account names (owner visibility)
+const STMT_ACCT_MAP={'324987':'BL Love','BL LOVE INVESTMENTS PTY LTD':'BL Love'};
+function myStatements(){
+  if(typeof STATEMENTS==='undefined'||!CURRENT)return[];
+  const mine=USERS[CURRENT].accounts;
+  return STATEMENTS.statements.filter(st=>{
+    const mapped=STMT_ACCT_MAP[st.accountNo]||STMT_ACCT_MAP[st.accountName];
+    return mapped&&mine.includes(mapped);
+  });
+}
+function renderStatements(){
+  const sts=myStatements();
+  if(!sts.length){
+    $('stmtKpis').innerHTML='';$('stmtTable').innerHTML='';
+    $('stmtNote').textContent=typeof STATEMENTS==='undefined'
+      ?'No statement data loaded — drop nightly PDFs in the Statements folder and ask Claude to refresh the dashboard.'
+      :'No statements found for your accounts. New statement PDFs land in the Statements folder; ask Claude to refresh the dashboard to pull them in.';
+    return;
+  }
+  let cards='',rows='',asOf='';
+  for(const st of sts){
+    asOf=st.asOf;
+    const f=st.financials||{};
+    const shortfall=f.excess!=null&&f.excess<0;
+    const unre=st.spreads.reduce((s,x)=>s+x.unrealised,0);
+    cards+=[
+      ['Account balance',fmt$(f.balance),STMT_ACCT_MAP[st.accountNo]||st.accountName,''],
+      ['Initial margin',fmt$(f.margin!=null?Math.abs(f.margin):null),'held by ASX Clear','amber'],
+      [shortfall?'MARGIN SHORTFALL':'Margin excess',fmt$(f.excess!=null?Math.abs(f.excess):null),shortfall?'top up or reduce risk':'spare capacity',shortfall?'red':'green'],
+      ['Unrealised P/L',fmt$(unre),st.spreads.length+' open spread(s)',cls(unre)],
+    ].map(([k,v,s,c])=>`<div class="card"><div class="k">${k}</div><div class="v ${c||''}">${v}</div><div class="s">${s||''}</div></div>`).join('');
+    for(const sp of st.spreads){
+      const dte=Math.ceil((Date.parse(sp.expiry)-Date.parse(st.asOf))/86400000);
+      const captured=sp.entryCredit?((sp.entryCredit-sp.nowPrice)/sp.entryCredit*100):null;
+      rows+=`<tr><td>${STMT_ACCT_MAP[st.accountNo]||st.accountName}</td>
+        <td>${sp.pc==='Put'?'Bull Put':'Bear Call'} ${sp.shortStrike}/${sp.longStrike}</td>
+        <td>${sp.qty}</td><td>${sp.expiry} (${dte}d)</td>
+        <td>${(sp.entryCredit/100).toFixed(2)}</td><td><b>${(sp.nowPrice/100).toFixed(2)}</b></td>
+        <td class="${captured>=0?'green':'red'}">${captured!=null?captured.toFixed(0)+'%':'—'}</td>
+        <td class="${cls(sp.unrealised)}">${fmt$(sp.unrealised)}</td></tr>`;
+    }
+    for(const l of st.unpaired||[]){
+      rows+=`<tr><td>${STMT_ACCT_MAP[st.accountNo]||st.accountName}</td><td>${l.side} ${l.pc} ${l.strike} (unpaired leg)</td><td>${l.qty}</td><td>${l.expiry}</td><td>${(l.tradePrice/100).toFixed(2)}</td><td>${(l.marketPrice/100).toFixed(2)}</td><td>—</td><td class="${cls(l.unrealised)}">${fmt$(l.unrealised)}</td></tr>`;
+    }
+  }
+  $('stmtH').textContent='Live Positions — statement as at '+asOf;
+  $('stmtKpis').innerHTML=cards;
+  $('stmtTable').innerHTML='<tr><th>Account</th><th>Spread</th><th>Ctr</th><th>Expiry</th><th>Entry credit</th><th>Price now</th><th>Credit captured</th><th>Unrealised P/L</th></tr>'+rows;
+  $('stmtNote').textContent='Prices in your decimal convention (0.08 = 8 pts). "Price now" is last night\'s market price — the cost to close the spread today. Drop each night\'s PDF in the Statements folder and ask Claude to refresh.';
+}
+
+// ==================== SPREAD PRICER ====================
+function normCdf(x){ // Abramowitz & Stegun erf approximation
+  const t=1/(1+0.2316419*Math.abs(x));
+  const d=0.3989422804014327*Math.exp(-x*x/2);
+  let p=d*t*(0.319381530+t*(-0.356563782+t*(1.781477937+t*(-1.821255978+t*1.330274429))));
+  return x>=0?1-p:p;
+}
+function bsPrice(S0,K,T,r,q,sig,typ){
+  if(T<=0)return typ==='call'?Math.max(S0-K,0):Math.max(K-S0,0);
+  const sq=sig*Math.sqrt(T);
+  const d1=(Math.log(S0/K)+(r-q+sig*sig/2)*T)/sq, d2=d1-sq;
+  return typ==='call'
+    ? S0*Math.exp(-q*T)*normCdf(d1)-K*Math.exp(-r*T)*normCdf(d2)
+    : K*Math.exp(-r*T)*normCdf(-d2)-S0*Math.exp(-q*T)*normCdf(-d1);
+}
+function bsDelta(S0,K,T,r,q,sig,typ){
+  if(T<=0)return 0;
+  const d1=(Math.log(S0/K)+(r-q+sig*sig/2)*T)/(sig*Math.sqrt(T));
+  return typ==='call'?Math.exp(-q*T)*normCdf(d1):-Math.exp(-q*T)*normCdf(-d1);
+}
+let decayChart;
+function spreadPx(spot,shortK,longK,T,r,q,iv,typ){
+  return bsPrice(spot,shortK,T,r,q,iv,typ)-bsPrice(spot,longK,T,r,q,iv,typ);
+}
+// Per-strike IV from the calibrated Volatility skew (sticky normalized-moneyness)
+function ivAtStrike(K,spot,T){
+  if(typeof SKEW==='undefined')return null;
+  const z=Math.log(K/spot)/(SKEW.sigref*Math.sqrt(T));
+  const P=SKEW.pts;
+  if(z>=0)return SKEW.atm;
+  if(z<=P[0][0]){const z1=P[0][0],v1=P[0][1],z2=P[1][0],v2=P[1][1];
+    return Math.min(.6,Math.max(.08,v1+(v2-v1)*(z-z1)/(z2-z1)));}
+  for(let i=0;i<P.length-1;i++){
+    const z1=P[i][0],v1=P[i][1],z2=P[i+1][0],v2=P[i+1][1];
+    if(z>=z1&&z<=z2)return v1+(v2-v1)*(z-z1)/(z2-z1);
+  }
+  return SKEW.atm;
+}
+// One-stop quote: returns predicted market price + broker-style range (index points)
+function quoteSpread(typ,sK,lK,spot,T,flatIv){
+  const useSkew=typeof SKEW!=='undefined'&&flatIv==null;
+  const r=useSkew?SKEW.r:0.04, q=useSkew?SKEW.q:0.04;
+  const ivS=useSkew?ivAtStrike(sK,spot,T):flatIv;
+  const ivL=useSkew?ivAtStrike(lK,spot,T):flatIv;
+  const sPx=bsPrice(spot,sK,T,r,q,ivS,typ), lPx=bsPrice(spot,lK,T,r,q,ivL,typ);
+  const net=sPx-lPx;
+  const edge=Math.max(0.75,net*0.12);          // typical market width around theo
+  return {net,sPx,lPx,ivS,ivL,r,q,lo:Math.max(0,net-edge),hi:net+edge,skew:useSkew};
+}
+function renderPricer(){
+  const typ=$('prSide').value;
+  const spot=+$('prSpot').value||0, sK=+$('prShort').value||0, lK=+$('prLong').value||0;
+  const iv=(+$('prIV').value||12)/100, r=(+$('prR').value||4)/100, q=(+$('prQ').value||4)/100;
+  const ctr=+$('prCtr').value||0;
+  const exp=$('prExp').value;
+  const days=(Date.parse(exp+'T00:00:00Z')-Date.now())/86400000;
+  if(!spot||!sK||!lK||!exp||isNaN(days)){$('prOut').innerHTML='<div class="note">Fill index level, strikes and expiry (YYYY-MM-DD).</div>';return;}
+  if(days<=0){$('prOut').innerHTML='<div class="note">Expiry is in the past.</div>';return;}
+  const T=days/365;
+  const useSkew=$('prModel').value==='skew'&&typeof SKEW!=='undefined';
+  const Q=quoteSpread(typ,sK,lK,spot,T,useSkew?null:iv);
+  const net=Q.net, netDec=net/100;
+  const width=Math.abs(sK-lK);
+  const maxP=netDec*ctr*1000, maxR=(width/100-netDec)*ctr*1000;
+  const dlt=Math.abs(bsDelta(spot,sK,T,Q.r,Q.q,Q.ivS,typ));
+  const pop=(1-dlt)*100;                          // ≈ prob short strike survives
+  const be=typ==='put'?sK-net:sK+net;
+  const cushion=typ==='put'?spot-sK:sK-spot;
+  $('prOut').innerHTML=[
+    ['Projected market price',netDec.toFixed(2),net.toFixed(1)+' pts net credit','green'],
+    ['Broker quote range',(Q.lo/100).toFixed(2)+' – '+(Q.hi/100).toFixed(2),'expect a fill inside this','amber'],
+    ['Sell leg '+sK,(Q.sPx/100).toFixed(2),'IV '+(Q.ivS*100).toFixed(1)+'%',''],
+    ['Buy leg '+lK,(Q.lPx/100).toFixed(2),'IV '+(Q.ivL*100).toFixed(1)+'%',''],
+    ['Max profit',fmt$(maxP),ctr+' contracts','green'],
+    ['Max risk ≈ margin',fmt$(maxR),'R:R '+(maxR>0?(maxP/maxR).toFixed(2):'—'),'red'],
+    ['Prob. of profit',pop.toFixed(1)+'%','short strike survives','amber'],
+    ['Breakeven',be.toFixed(0),'cushion '+cushion.toFixed(0)+' pts · '+days.toFixed(0)+'d',''],
+  ].map(([k,v,s,c])=>`<div class="card"><div class="k">${k}</div><div class="v ${c||''}">${v}</div><div class="s">${s||''}</div></div>`).join('');
+  $('prNote').textContent=useSkew
+    ?`Market-skew pricing — calibrated to the Volatility XJO chain (${SKEW.asOf}); each strike gets its own IV (verified within ~0.3 cents of Volatility's Theo). Call strikes above the market use the ATM IV (${(SKEW.atm*100).toFixed(1)}%) — send a call-chain screenshot to calibrate that side too. Re-calibrate whenever vol shifts: screenshot the chain or ask Claude to pull it from your open Volatility tab.`
+    :`Flat IV ${(iv*100).toFixed(1)}%, rate ${(r*100).toFixed(2)}%, div yield ${(q*100).toFixed(2)}%. Switch to Market skew for broker-realistic quotes.`;
+  // decay curve: predicted spread price each week until expiry, spot unchanged
+  const pts=[],labels=[];
+  const steps=Math.max(6,Math.min(26,Math.ceil(days/7)));
+  for(let i=0;i<=steps;i++){
+    const d=days*(1-i/steps);
+    labels.push(d.toFixed(0)+'d');
+    pts.push(quoteSpread(typ,sK,lK,spot,Math.max(d,0.2)/365,useSkew?null:iv).net/100);
+  }
+  if(decayChart)decayChart.destroy();
+  decayChart=new Chart($('chDecay'),{type:'line',data:{labels,datasets:[{label:'Predicted price (your decimal)',data:pts,borderColor:'#7ee787',backgroundColor:'rgba(126,231,135,.08)',fill:true,tension:.25,pointRadius:2}]},
+    options:{plugins:{legend:{display:false}},scales:{y:{grid:{color:'#21262d'},ticks:{color:'#8b949e'}},x:{grid:{display:false},ticks:{color:'#8b949e'},title:{display:true,text:'days to expiry',color:'#8b949e'}}}}});
+}
+['prSide','prSpot','prShort','prLong','prExp','prIV','prR','prQ','prCtr'].forEach(id=>$(id).oninput=renderPricer);
+$('prModel').onchange=renderPricer;
+function statementIv(){
+  if(typeof STATEMENTS==='undefined')return null;
+  const ivs=STATEMENTS.statements.map(s=>s.avgIv).filter(v=>v);
+  return ivs.length?ivs.reduce((a,b)=>a+b,0)/ivs.length:null;
+}
+function fillStrikeSelects(){
+  if($('prShort').options.length)return;
+  const spot=typeof MARKET!=='undefined'?MARKET.spot:8800;
+  const lo=Math.round((spot-1600)/25)*25, hi=Math.round((spot+1200)/25)*25;
+  let opts='';
+  for(let k=hi;k>=lo;k-=25)opts+=`<option value="${k}">${k}</option>`;
+  $('prShort').innerHTML=opts; $('prLong').innerHTML=opts;
+  $('prShort').value=Math.round((spot-400)/25)*25;
+  $('prLong').value=Math.round((spot-400)/25)*25-100;
+}
+function initPricer(){
+  fillStrikeSelects();
+  const sIv=statementIv();
+  if(!$('prIV').value){
+    if(sIv)$('prIV').value=(sIv*100).toFixed(1);
+    else if(typeof MARKET!=='undefined')$('prIV').value=(MARKET.rv20*100).toFixed(1);
+    else $('prIV').value=12;
+  }
+  if(sIv&&typeof STATEMENTS!=='undefined')$('prNote').dataset.calib='IV calibrated from your '+STATEMENTS.statements[0].asOf+' statement prices.';
+  if(typeof MARKET!=='undefined'){
+    if(!$('prSpot').value)$('prSpot').value=Math.round(MARKET.spot);
+  }
+  if(!$('prExp').value){
+    const d=new Date(Date.now()+75*86400000);
+    $('prExp').value=d.toISOString().slice(0,10);
+  }
+  renderPricer();
+}
+
+// ==================== TABS / INIT ====================
+function closeMenus(){document.querySelectorAll('#mainNav .navmenu').forEach(m=>m.classList.add('hidden'));}
+document.querySelectorAll('#mainNav .navparent').forEach(el=>el.onclick=e=>{
+  e.stopPropagation();
+  const menu=el.nextElementSibling, wasOpen=!menu.classList.contains('hidden');
+  closeMenus();
+  if(!wasOpen)menu.classList.remove('hidden');
+});
+document.addEventListener('click',closeMenus);
+document.querySelectorAll('#mainNav .navtab').forEach(el=>el.onclick=e=>{
+  e.stopPropagation();
+  document.querySelectorAll('#mainNav .tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  const parent=el.closest('.navgroup');
+  if(parent)parent.querySelector('.navparent').classList.add('active');
+  closeMenus();
+  ['overview','scenario','trades','risk','contracts','projection','backtest','pricer'].forEach(t=>$('t-'+t).classList.toggle('hidden',t!==el.dataset.t));
+  if(el.dataset.t==='scenario')drawTradeChart();
+  if(el.dataset.t==='backtest')renderBacktest();
+  if(el.dataset.t==='pricer')initPricer();
+});
+$('fAcct').onchange=render; $('fStrat').onchange=render;
+$('sTol').onchange=()=>{const m=+$('sTol').value;$('tolR4v').textContent=10*m;$('tolRDv').textContent=10*m;$('tolSSv').textContent=15*m;$('tolCUv').textContent=75*m;};
+
+$('genstamp').textContent='Generated '+GENERATED+' from Options_Tracker_v2.xlsx — ask Claude to "refresh the dashboard" after updating the tracker.';
+const missingInd=TRADES.filter(t=>t.status==='Closed'&&(t.rsi4==null||t.rsid==null||t.sswk==null||t.cushion==null)).length;
+$('datanote').textContent = missingInd
+  ? `Heads up: ${missingInd} closed trade(s) are missing indicator values (RSI 4h / RSI Daily / SS Weekly / Index @ Entry) in the tracker. The Scenario Matcher gets more useful with every trade you back-fill.`
+  : 'All closed trades have full indicator data.';
+if(!missingInd)$('datanote').style.display='none';
+if(LOGIN_DISABLED){CURRENT='ben';enterApp();}
+else if(CURRENT&&USERS[CURRENT]) enterApp();
+fetchLiveSpot();
+refreshLiveIndicators();
+$('prSpot').addEventListener('input',()=>{spotTouched=true;});
+</script>
+</body>
+</html>
